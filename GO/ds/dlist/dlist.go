@@ -1,5 +1,7 @@
 package dlist
 
+import "strings"
+
 type Node struct {
 	Key  string
 	Prev *Node
@@ -33,6 +35,42 @@ func (l *List) PushTail(key string) {
 	l.Tail = newNode
 }
 
+func (l *List) PushBefore(target, key string) bool {
+	curr := l.Head
+	for curr != nil && curr.Key != target {
+		curr = curr.Next
+	}
+	if curr == nil {
+		return false
+	}
+	if curr == l.Head {
+		l.PushHead(key)
+		return true
+	}
+	newNode := &Node{Key: key, Prev: curr.Prev, Next: curr}
+	curr.Prev.Next = newNode
+	curr.Prev = newNode
+	return true
+}
+
+func (l *List) PushAfter(target, key string) bool {
+	curr := l.Head
+	for curr != nil && curr.Key != target {
+		curr = curr.Next
+	}
+	if curr == nil {
+		return false
+	}
+	if curr == l.Tail {
+		l.PushTail(key)
+		return true
+	}
+	newNode := &Node{Key: key, Prev: curr, Next: curr.Next}
+	curr.Next.Prev = newNode
+	curr.Next = newNode
+	return true
+}
+
 func (l *List) PopHead() string {
 	if l.Head == nil {
 		return ""
@@ -58,6 +96,42 @@ func (l *List) PopTail() string {
 	} else {
 		l.Head = nil
 	}
+	return val
+}
+
+func (l *List) PopBefore(target string) string {
+	curr := l.Head
+	for curr != nil && curr.Key != target {
+		curr = curr.Next
+	}
+	if curr == nil || curr.Prev == nil {
+		return ""
+	}
+	if curr.Prev == l.Head {
+		return l.PopHead()
+	}
+	temp := curr.Prev
+	val := temp.Key
+	temp.Prev.Next = curr
+	curr.Prev = temp.Prev
+	return val
+}
+
+func (l *List) PopAfter(target string) string {
+	curr := l.Head
+	for curr != nil && curr.Key != target {
+		curr = curr.Next
+	}
+	if curr == nil || curr.Next == nil {
+		return ""
+	}
+	if curr.Next == l.Tail {
+		return l.PopTail()
+	}
+	temp := curr.Next
+	val := temp.Key
+	curr.Next = temp.Next
+	temp.Next.Prev = curr
 	return val
 }
 
@@ -90,4 +164,34 @@ func (l *List) Del(key string) {
 		}
 		curr = curr.Next
 	}
+}
+
+func (l *List) PrintForward() string {
+	var parts []string
+	for curr := l.Head; curr != nil; curr = curr.Next {
+		parts = append(parts, curr.Key)
+	}
+	return strings.Join(parts, " ")
+}
+
+func (l *List) PrintBackward() string {
+	var parts []string
+	for curr := l.Tail; curr != nil; curr = curr.Prev {
+		parts = append(parts, curr.Key)
+	}
+	return strings.Join(parts, " ")
+}
+
+func printRecHelper(node *Node) string {
+	if node == nil {
+		return ""
+	}
+	if node.Next == nil {
+		return node.Key
+	}
+	return node.Key + " " + printRecHelper(node.Next)
+}
+
+func (l *List) PrintRec() string {
+	return printRecHelper(l.Head)
 }
