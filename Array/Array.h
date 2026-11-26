@@ -11,5 +11,6 @@ void popBack(DynamicArray* arr);
 void popFront(DynamicArray* arr);
 void removeAt(DynamicArray* arr, int index);
 string getAt(const DynamicArray* arr, int index);
+bool setAt(DynamicArray* arr, int index, const string& value);
 int getSize(const DynamicArray* arr);
 bool isEmpty(const DynamicArray* arr);

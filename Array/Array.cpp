@@ -54,5 +54,10 @@ string getAt(const DynamicArray* arr, int index) {
     if (!arr || index < 0 || index >= arr->size) return "";
     return arr->data[index];
 }
+bool setAt(DynamicArray* arr, int index, const string& value) {
+    if (!arr || index < 0 || index >= arr->size) return false;
+    arr->data[index] = value;
+    return true;
+}
 int getSize(const DynamicArray* arr) { return arr ? arr->size : 0; }
 bool isEmpty(const DynamicArray* arr) { return !arr || arr->size == 0; }

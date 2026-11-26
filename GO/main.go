@@ -106,10 +106,18 @@ func main() {
 
 	// ARRAY (M)
 	if cmd == "MPUSH" && len(qs) >= 4 {
-		dir, name, val := qs[1], qs[2], qs[3]
+		dir, name := qs[1], qs[2]
 		if arrays[name] == nil { arrays[name] = array.New() }
-		if dir == "F" { arrays[name].PushFront(val) } else { arrays[name].PushBack(val) }
-		fmt.Println("->", val)
+		if dir == "AT" && len(qs) >= 5 {
+			idx, _ := strconv.Atoi(qs[3])
+			val := qs[4]
+			arrays[name].InsertAt(idx, val)
+			fmt.Println("->", val)
+		} else {
+			val := qs[3]
+			if dir == "F" { arrays[name].PushFront(val) } else { arrays[name].PushBack(val) }
+			fmt.Println("->", val)
+		}
 	} else if cmd == "MPOP" && len(qs) >= 3 {
 		dir, name := qs[1], qs[2]
 		if arrays[name] != nil {
@@ -119,6 +127,14 @@ func main() {
 		name := qs[1]
 		idx, _ := strconv.Atoi(qs[2])
 		if arrays[name] != nil { fmt.Println("->", arrays[name].Get(idx)) }
+	} else if cmd == "MSET" && len(qs) >= 4 {
+		name := qs[1]
+		idx, _ := strconv.Atoi(qs[2])
+		val := qs[3]
+		if arrays[name] != nil && arrays[name].Set(idx, val) { fmt.Println("->", val) }
+	} else if cmd == "MLEN" && len(qs) >= 2 {
+		name := qs[1]
+		if arrays[name] != nil { fmt.Println("->", arrays[name].Len()) } else { fmt.Println("-> 0") }
 	} else if cmd == "MDEL" && len(qs) >= 3 {
 		name := qs[1]
 		idx, _ := strconv.Atoi(qs[2])
@@ -126,15 +142,31 @@ func main() {
 	} else 
 	// SINGLY LINKED LIST (F)
 	if cmd == "FPUSH" && len(qs) >= 4 {
-		dir, name, val := qs[1], qs[2], qs[3]
+		dir, name := qs[1], qs[2]
 		if slists[name] == nil { slists[name] = slist.New() }
-		if dir == "F" { slists[name].PushHead(val) } else { slists[name].PushTail(val) }
-		fmt.Println("->", val)
+		if (dir == "BEFORE" || dir == "AFTER") && len(qs) >= 5 {
+			target, val := qs[3], qs[4]
+			var ok bool
+			if dir == "BEFORE" { ok = slists[name].PushBefore(target, val) } else { ok = slists[name].PushAfter(target, val) }
+			if ok { fmt.Println("->", val) } else { fmt.Println("-> NOT FOUND") }
+		} else {
+			val := qs[3]
+			if dir == "F" { slists[name].PushHead(val) } else { slists[name].PushTail(val) }
+			fmt.Println("->", val)
+		}
 	} else if cmd == "FPOP" && len(qs) >= 3 {
 		dir, name := qs[1], qs[2]
 		if slists[name] != nil {
 			var res string
-			if dir == "F" { res = slists[name].PopHead() } else { res = slists[name].PopTail() }
+			if dir == "BEFORE" && len(qs) >= 4 {
+				res = slists[name].PopBefore(qs[3])
+			} else if dir == "AFTER" && len(qs) >= 4 {
+				res = slists[name].PopAfter(qs[3])
+			} else if dir == "F" {
+				res = slists[name].PopHead()
+			} else {
+				res = slists[name].PopTail()
+			}
 			fmt.Println("->", res)
 		}
 	} else if cmd == "FGET" && len(qs) >= 3 {
@@ -143,18 +175,41 @@ func main() {
 	} else if cmd == "FDEL" && len(qs) >= 3 {
 		name, val := qs[1], qs[2]
 		if slists[name] != nil { slists[name].Del(val) }
+	} else if cmd == "FPRINT" && len(qs) >= 2 {
+		name := qs[1]
+		mode := "ITER"
+		if len(qs) >= 3 { mode = qs[2] }
+		if slists[name] != nil {
+			if mode == "REC" { fmt.Println("->", slists[name].PrintRec()) } else if mode == "REV" { fmt.Println("->", slists[name].PrintRevRec()) } else { fmt.Println("->", slists[name].PrintIter()) }
+		}
 	} else
 	// DOUBLY LINKED LIST (L)
 	if cmd == "LPUSH" && len(qs) >= 4 {
-		dir, name, val := qs[1], qs[2], qs[3]
+		dir, name := qs[1], qs[2]
 		if dlists[name] == nil { dlists[name] = dlist.New() }
-		if dir == "F" { dlists[name].PushHead(val) } else { dlists[name].PushTail(val) }
-		fmt.Println("->", val)
+		if (dir == "BEFORE" || dir == "AFTER") && len(qs) >= 5 {
+			target, val := qs[3], qs[4]
+			var ok bool
+			if dir == "BEFORE" { ok = dlists[name].PushBefore(target, val) } else { ok = dlists[name].PushAfter(target, val) }
+			if ok { fmt.Println("->", val) } else { fmt.Println("-> NOT FOUND") }
+		} else {
+			val := qs[3]
+			if dir == "F" { dlists[name].PushHead(val) } else { dlists[name].PushTail(val) }
+			fmt.Println("->", val)
+		}
 	} else if cmd == "LPOP" && len(qs) >= 3 {
 		dir, name := qs[1], qs[2]
 		if dlists[name] != nil {
 			var res string
-			if dir == "F" { res = dlists[name].PopHead() } else { res = dlists[name].PopTail() }
+			if dir == "BEFORE" && len(qs) >= 4 {
+				res = dlists[name].PopBefore(qs[3])
+			} else if dir == "AFTER" && len(qs) >= 4 {
+				res = dlists[name].PopAfter(qs[3])
+			} else if dir == "F" {
+				res = dlists[name].PopHead()
+			} else {
+				res = dlists[name].PopTail()
+			}
 			fmt.Println("->", res)
 		}
 	} else if cmd == "LGET" && len(qs) >= 3 {
@@ -163,6 +218,13 @@ func main() {
 	} else if cmd == "LDEL" && len(qs) >= 3 {
 		name, val := qs[1], qs[2]
 		if dlists[name] != nil { dlists[name].Del(val) }
+	} else if cmd == "LPRINT" && len(qs) >= 2 {
+		name := qs[1]
+		mode := "FWD"
+		if len(qs) >= 3 { mode = qs[2] }
+		if dlists[name] != nil {
+			if mode == "BWD" { fmt.Println("->", dlists[name].PrintBackward()) } else if mode == "REC" { fmt.Println("->", dlists[name].PrintRec()) } else { fmt.Println("->", dlists[name].PrintForward()) }
+		}
 	} else
 	// STACK (S)
 	if cmd == "SPUSH" && len(qs) >= 3 {
@@ -202,6 +264,32 @@ func main() {
 	} else if cmd == "TCOMPLETE" && len(qs) >= 2 {
 		name := qs[1]
 		if trees[name] != nil { fmt.Println("->", boolToStr(trees[name].IsComplete())) } else { fmt.Println("-> TRUE") }
+	} else if cmd == "PRINT" && len(qs) >= 2 {
+		name := qs[1]
+		if arrays[name] != nil {
+			fmt.Println("->", strings.Join(arrays[name].Data, " "))
+		} else if slists[name] != nil {
+			fmt.Println("->", slists[name].PrintIter())
+		} else if dlists[name] != nil {
+			fmt.Println("->", dlists[name].PrintForward())
+		} else if stacks[name] != nil {
+			fmt.Println("->", strings.Join(stacks[name].Data, " "))
+		} else if queues[name] != nil {
+			fmt.Println("->", strings.Join(queues[name].Data, " "))
+		} else if trees[name] != nil {
+			var vals []string
+			if trees[name].Root != nil {
+				q := []*tree.Node{trees[name].Root}
+				for len(q) > 0 {
+					curr := q[0]
+					q = q[1:]
+					vals = append(vals, curr.Data)
+					if curr.Left != nil { q = append(q, curr.Left) }
+					if curr.Right != nil { q = append(q, curr.Right) }
+				}
+			}
+			fmt.Println("->", strings.Join(vals, " "))
+		}
 	}
 
 	// 3. Serialization

@@ -110,13 +110,23 @@ int main(int argc, char *argv[])
     if (cmd == "MPUSH")
     {
         string dir;
-        qs >> dir >> structName >> value;
+        qs >> dir >> structName;
         if (arrays.find(structName) == arrays.end())
             arrays[structName] = createArray();
-        if (dir == "F")
-            pushFront(arrays[structName], value);
+        if (dir == "AT")
+        {
+            int idx;
+            qs >> idx >> value;
+            insertAt(arrays[structName], idx, value);
+        }
         else
-            pushBack(arrays[structName], value);
+        {
+            qs >> value;
+            if (dir == "F")
+                pushFront(arrays[structName], value);
+            else
+                pushBack(arrays[structName], value);
+        }
         cout << "-> " << value << endl;
     }
     else if (cmd == "MPOP")
@@ -143,6 +153,21 @@ int main(int argc, char *argv[])
         if (arrays.find(structName) != arrays.end())
             cout << "-> " << getAt(arrays[structName], idx) << endl;
     }
+    else if (cmd == "MSET")
+    {
+        int idx;
+        qs >> structName >> idx >> value;
+        if (arrays.find(structName) != arrays.end() && setAt(arrays[structName], idx, value))
+            cout << "-> " << value << endl;
+    }
+    else if (cmd == "MLEN")
+    {
+        qs >> structName;
+        if (arrays.find(structName) != arrays.end())
+            cout << "-> " << getSize(arrays[structName]) << endl;
+        else
+            cout << "-> 0" << endl;
+    }
     else if (cmd == "MDEL")
     {
         int idx;
@@ -155,14 +180,26 @@ int main(int argc, char *argv[])
     else if (cmd == "FPUSH")
     {
         string dir;
-        qs >> dir >> structName >> value;
+        qs >> dir >> structName;
         if (slists.find(structName) == slists.end())
             slists[structName] = createSList();
-        if (dir == "F")
-            FPUSH_HEAD(slists[structName], value);
+        if (dir == "BEFORE" || dir == "AFTER")
+        {
+            string target;
+            qs >> target >> value;
+            bool ok = (dir == "BEFORE") ? FPUSH_BEFORE(slists[structName], target, value)
+                                        : FPUSH_AFTER(slists[structName], target, value);
+            cout << "-> " << (ok ? value : "NOT FOUND") << endl;
+        }
         else
-            FPUSH_TAIL(slists[structName], value);
-        cout << "-> " << value << endl;
+        {
+            qs >> value;
+            if (dir == "F")
+                FPUSH_HEAD(slists[structName], value);
+            else
+                FPUSH_TAIL(slists[structName], value);
+            cout << "-> " << value << endl;
+        }
     }
     else if (cmd == "FPOP")
     {
@@ -170,7 +207,19 @@ int main(int argc, char *argv[])
         qs >> dir >> structName;
         if (slists.find(structName) != slists.end())
         {
-            if (dir == "F")
+            if (dir == "BEFORE")
+            {
+                string target;
+                qs >> target;
+                cout << "-> " << FPOP_BEFORE(slists[structName], target) << endl;
+            }
+            else if (dir == "AFTER")
+            {
+                string target;
+                qs >> target;
+                cout << "-> " << FPOP_AFTER(slists[structName], target) << endl;
+            }
+            else if (dir == "F")
                 cout << "-> " << FPOP_HEAD(slists[structName]) << endl;
             else
                 cout << "-> " << FPOP_TAIL(slists[structName]) << endl;
@@ -190,19 +239,46 @@ int main(int argc, char *argv[])
         if (slists.find(structName) != slists.end())
             FDEL(slists[structName], value);
     }
+    else if (cmd == "FPRINT")
+    {
+        string mode = "ITER";
+        qs >> structName;
+        if (qs >> mode) {}
+        if (slists.find(structName) != slists.end())
+        {
+            if (mode == "REC")
+                cout << "-> " << FPRINT_REC(slists[structName]->head) << endl;
+            else if (mode == "REV")
+                cout << "-> " << FPRINT_REV_REC(slists[structName]->head) << endl;
+            else
+                cout << "-> " << FPRINT_ITER(slists[structName]) << endl;
+        }
+    }
 
     // ДВУСВЯЗНЫЙ СПИСОК (L)
     else if (cmd == "LPUSH")
     {
         string dir;
-        qs >> dir >> structName >> value;
+        qs >> dir >> structName;
         if (dlists.find(structName) == dlists.end())
             dlists[structName] = createDList();
-        if (dir == "F")
-            LPUSH_HEAD(dlists[structName], value);
+        if (dir == "BEFORE" || dir == "AFTER")
+        {
+            string target;
+            qs >> target >> value;
+            bool ok = (dir == "BEFORE") ? LPUSH_BEFORE(dlists[structName], target, value)
+                                        : LPUSH_AFTER(dlists[structName], target, value);
+            cout << "-> " << (ok ? value : "NOT FOUND") << endl;
+        }
         else
-            LPUSH_TAIL(dlists[structName], value);
-        cout << "-> " << value << endl;
+        {
+            qs >> value;
+            if (dir == "F")
+                LPUSH_HEAD(dlists[structName], value);
+            else
+                LPUSH_TAIL(dlists[structName], value);
+            cout << "-> " << value << endl;
+        }
     }
     else if (cmd == "LPOP")
     {
@@ -210,7 +286,19 @@ int main(int argc, char *argv[])
         qs >> dir >> structName;
         if (dlists.find(structName) != dlists.end())
         {
-            if (dir == "F")
+            if (dir == "BEFORE")
+            {
+                string target;
+                qs >> target;
+                cout << "-> " << LPOP_BEFORE(dlists[structName], target) << endl;
+            }
+            else if (dir == "AFTER")
+            {
+                string target;
+                qs >> target;
+                cout << "-> " << LPOP_AFTER(dlists[structName], target) << endl;
+            }
+            else if (dir == "F")
                 cout << "-> " << LPOP_HEAD(dlists[structName]) << endl;
             else
                 cout << "-> " << LPOP_TAIL(dlists[structName]) << endl;
@@ -229,6 +317,21 @@ int main(int argc, char *argv[])
         qs >> structName >> value;
         if (dlists.find(structName) != dlists.end())
             LDEL(dlists[structName], value);
+    }
+    else if (cmd == "LPRINT")
+    {
+        string mode = "FWD";
+        qs >> structName;
+        if (qs >> mode) {}
+        if (dlists.find(structName) != dlists.end())
+        {
+            if (mode == "BWD")
+                cout << "-> " << LPRINT_BACKWARD(dlists[structName]) << endl;
+            else if (mode == "REC")
+                cout << "-> " << LPRINT_REC(dlists[structName]->head) << endl;
+            else
+                cout << "-> " << LPRINT_FORWARD(dlists[structName]) << endl;
+        }
     }
 
     // СТЕК (S)
@@ -306,6 +409,62 @@ int main(int argc, char *argv[])
         else
         {
             cout << "-> TRUE" << endl; // Пустое дерево считается полным
+        }
+    }
+
+    // УНИВЕРСАЛЬНЫЙ ВЫВОД ЛЮБОЙ СТРУКТУРЫ (PRINT)
+    else if (cmd == "PRINT")
+    {
+        qs >> structName;
+        if (arrays.find(structName) != arrays.end())
+        {
+            cout << "->";
+            for (int i = 0; i < arrays[structName]->size; i++)
+                cout << " " << arrays[structName]->data[i];
+            cout << endl;
+        }
+        else if (slists.find(structName) != slists.end())
+        {
+            cout << "-> " << FPRINT_ITER(slists[structName]) << endl;
+        }
+        else if (dlists.find(structName) != dlists.end())
+        {
+            cout << "-> " << LPRINT_FORWARD(dlists[structName]) << endl;
+        }
+        else if (stacks.find(structName) != stacks.end())
+        {
+            cout << "->";
+            for (int i = 0; i <= stacks[structName]->top; i++)
+                cout << " " << stacks[structName]->data[i];
+            cout << endl;
+        }
+        else if (queues.find(structName) != queues.end())
+        {
+            cout << "->";
+            Queue *q = queues[structName];
+            for (int i = 0; i < q->size; i++)
+                cout << " " << q->data[(q->front + i) % q->capacity];
+            cout << endl;
+        }
+        else if (trees.find(structName) != trees.end())
+        {
+            cout << "->";
+            if (trees[structName]->root)
+            {
+                std::queue<TreeNode *> q;
+                q.push(trees[structName]->root);
+                while (!q.empty())
+                {
+                    TreeNode *curr = q.front();
+                    q.pop();
+                    cout << " " << curr->data;
+                    if (curr->left)
+                        q.push(curr->left);
+                    if (curr->right)
+                        q.push(curr->right);
+                }
+            }
+            cout << endl;
         }
     }
 
